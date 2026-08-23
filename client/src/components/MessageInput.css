@@ -1,0 +1,46 @@
+.message-input-form {
+  width: 100%;
+}
+
+.message-input-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  padding: 8px;
+  background: #ffffff;
+  border: 1px solid #e9ecef;
+  border-radius: 14px;
+}
+
+.message-input {
+  border: none;
+  box-shadow: none !important;
+}
+
+.message-input:focus {
+  border: none;
+}
+
+.message-send-button {
+  flex-shrink: 0;
+  border-radius: 10px;
+  padding: 10px 20px;
+}
+
+.message-input-footer {
+  display: flex;
+  justify-content: space-between;
+
+  padding: 6px 4px 0;
+
+  font-size: 12px;
+  color: #6c757d;
+}
+
+.message-input {
+  resize: none;
+  min-height: 44px;
+  max-height: 120px;
+  overflow-y: auto;
+}

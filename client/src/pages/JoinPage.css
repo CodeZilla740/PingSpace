@@ -1,0 +1,126 @@
+.join-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+
+  background: linear-gradient(135deg, #eef2ff, #f8fafc);
+}
+
+.join-card {
+  width: 100%;
+  max-width: 500px;
+
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.pingspace-logo {
+  width: 70px;
+  height: 70px;
+  font-size: 30px;
+
+  box-shadow: 0 10px 25px rgba(13, 110, 253, 0.25);
+}
+
+.join-card .form-control,
+.join-card .form-select {
+  border-radius: 10px;
+  padding: 12px 16px;
+}
+
+.join-card .form-control:focus,
+.join-card .form-select:focus {
+  border-color: #86b7fe;
+  box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
+}
+
+.join-card .btn {
+  border-radius: 10px;
+  font-weight: 600;
+  padding: 12px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.join-card .btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(13, 110, 253, 0.25);
+}
+
+.room-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.room-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  padding: 16px;
+  border: 1px solid #dee2e6;
+  border-radius: 12px;
+
+  background-color: #ffffff;
+  text-align: left;
+
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.room-card:hover {
+  border-color: #86b7fe;
+  transform: translateY(-2px);
+}
+
+.room-card-active {
+  border-color: #0d6efd;
+  background-color: #f0f6ff;
+  box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.1);
+}
+
+.room-icon {
+  width: 48px;
+  height: 48px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+
+  background-color: #eef4ff;
+  border-radius: 12px;
+
+  font-size: 24px;
+}
+
+.room-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.room-name {
+  font-weight: 600;
+  color: #212529;
+}
+
+.room-description {
+  margin-top: 2px;
+
+  font-size: 14px;
+  color: #6c757d;
+}
+
+.join-card .btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+  transform: none;
+  box-shadow: none;
+}

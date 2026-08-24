@@ -26,6 +26,8 @@ function ChatPage() {
 
   const [connectionError, setConnectionError] = useState("");
 
+  const [roomUserCount, setRoomUserCount] = useState(0);
+
   const [typingUser, setTypingUser] = useState<string | null>(null);
 
   const socketRef = useRef<Socket | null>(null);
@@ -62,6 +64,10 @@ function ChatPage() {
       console.log("Chat history received:", history);
 
       setMessages(history);
+    });
+
+    socket.on("room user count", (count: number) => {
+      setRoomUserCount(count);
     });
 
     socket.on("chat message", (message: Message) => {
@@ -172,6 +178,7 @@ function ChatPage() {
 
     setMessages([]);
     setTypingUser(null);
+    setRoomUserCount(0);
     setActiveRoom(room);
 
     socket.emit("join room", room);
@@ -244,7 +251,9 @@ function ChatPage() {
           </h2>
 
           <p className="text-muted mb-0">
-            Welcome to the {activeRoom} room.
+            {roomUserCount === 1
+              ? "1 member online"
+              : `${roomUserCount} members online`}
           </p>
         </div>
 

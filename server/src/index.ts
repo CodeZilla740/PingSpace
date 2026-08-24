@@ -23,6 +23,7 @@ interface ServerToClientEvents {
   "chat history": (history: Message[]) => void;
   "typing": (username: string) => void;
   "stop typing": (username: string) => void;
+  "room user count": (count: number) => void;
 }
 
 interface ClientToServerEvents {
@@ -83,6 +84,12 @@ app.get("/", (req: Request, res: Response) => {
     res.sendFile(path.join(__dirname, "../public/index.html"));
 });
 
+async function updateRoomUserCount(room: Room) {
+  const sockets = await io.in(room).fetchSockets();
+
+  io.to(room).emit("room user count", sockets.length);
+}
+
 io.on("connection", async (socket: Socket) => {
   console.log("A user connected");
 
@@ -93,11 +100,15 @@ io.on("connection", async (socket: Socket) => {
     }
 
     if (socket.data.room) {
-      await socket.leave(socket.data.room);
+      const previousRoom = socket.data.room;
+
+      await socket.leave(previousRoom);
 
       console.log(
-        `${socket.data.username} left room: ${socket.data.room}`
+        `${socket.data.username} left room: ${previousRoom}`
       );
+
+      await updateRoomUserCount(previousRoom);
     }
 
     await socket.join(room);
@@ -105,6 +116,8 @@ io.on("connection", async (socket: Socket) => {
     socket.data.room = room;
 
     console.log(`${socket.data.username} joined room: ${room}`);
+
+    await updateRoomUserCount(room);
 
     const messages = await db.all(
     "SELECT * FROM messages WHERE room = ? ORDER BY id ASC",room
@@ -174,8 +187,12 @@ io.on("connection", async (socket: Socket) => {
     );
   });
 
-  socket.on("disconnect", () => {
+  socket.on("disconnect", async () => {
     console.log("A user disconnected");
+
+    if (socket.data.room) {
+      await updateRoomUserCount(socket.data.room);
+    }
   });
 });
 

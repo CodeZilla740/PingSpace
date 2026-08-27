@@ -24,6 +24,7 @@ interface ServerToClientEvents {
   "typing": (username: string) => void;
   "stop typing": (username: string) => void;
   "room user count": (count: number) => void;
+  "online users": (users: string[]) => void;
 }
 
 interface ClientToServerEvents {
@@ -73,10 +74,24 @@ function isValidRoom(room: string): room is Room {
 io.use((socket: Socket, next: (err?: Error) => void) => {
   const username = socket.handshake.auth.username;
 
-  if (!username) {
+  if (typeof username !== "string") {
     return next(new Error("Username is required"));
   }
-  socket.data.username = username;
+
+  const trimmedUsername = username.trim();
+
+  if (!trimmedUsername) {
+    return next(new Error("Username cannot be empty"));
+  }
+
+  if (trimmedUsername.length > 20) {
+    return next(
+      new Error("Username must be 20 characters or less")
+    );
+  }
+
+  socket.data.username = trimmedUsername;
+
   next();
 });
 
@@ -88,6 +103,14 @@ async function updateRoomUserCount(room: Room) {
   const sockets = await io.in(room).fetchSockets();
 
   io.to(room).emit("room user count", sockets.length);
+}
+
+async function updateOnlineUsers(room: Room) {
+  const sockets = await io.in(room).fetchSockets();
+
+  const users = sockets.map((socket) => socket.data.username);
+
+  io.to(room).emit("online users", users);
 }
 
 io.on("connection", async (socket: Socket) => {
@@ -109,6 +132,7 @@ io.on("connection", async (socket: Socket) => {
       );
 
       await updateRoomUserCount(previousRoom);
+      await updateOnlineUsers(previousRoom);
     }
 
     await socket.join(room);
@@ -118,7 +142,7 @@ io.on("connection", async (socket: Socket) => {
     console.log(`${socket.data.username} joined room: ${room}`);
 
     await updateRoomUserCount(room);
-
+    await updateOnlineUsers(room);
     const messages = await db.all(
     "SELECT * FROM messages WHERE room = ? ORDER BY id ASC",room
     );
@@ -131,6 +155,25 @@ io.on("connection", async (socket: Socket) => {
   }
 
   socket.on("chat message", async (message: string, callback) => {
+    if (typeof message !== "string") {
+      return callback();
+    }
+
+    const trimmedMessage = message.trim();
+
+    if (!trimmedMessage) {
+      return callback();
+    }
+
+    if (trimmedMessage.length > 1000) {
+      return callback();
+    }
+
+    if (!socket.data.room) {
+      return callback();
+    }
+    
+    
     console.log("Message received:", message);
 
     if (!socket.data.room) {
@@ -143,7 +186,7 @@ io.on("connection", async (socket: Socket) => {
       `INSERT INTO messages
       (content, room, username, created_at)
       VALUES (?, ?, ?, ?)`,
-      message,
+      trimmedMessage,
       socket.data.room,
       socket.data.username,
       createdAt
@@ -156,7 +199,7 @@ io.on("connection", async (socket: Socket) => {
     const newMessage: Message = {
       id: result.lastID,
       username: socket.data.username,
-      content: message,
+      content: trimmedMessage,
       room: socket.data.room,
       created_at: createdAt
     };
@@ -192,6 +235,7 @@ io.on("connection", async (socket: Socket) => {
 
     if (socket.data.room) {
       await updateRoomUserCount(socket.data.room);
+      await updateOnlineUsers(socket.data.room);
     }
   });
 });

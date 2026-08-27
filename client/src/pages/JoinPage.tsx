@@ -5,7 +5,7 @@ import "./JoinPage.css";
 
 function JoinPage() {
   const [username, setUsername] = useState("");
-  const [room, setRoom] = useState("");
+  const [room, setRoom] = useState<"" | "general" | "programming">("");
   const [error, setError] = useState("");
 
   const navigate = useNavigate();
@@ -18,19 +18,26 @@ function JoinPage() {
     (state) => state.setActiveRoom
   );
 
-  const isFormValid = username.trim().length > 0 && room !== "";
+  const isFormValid = username.trim().length > 0 && username.trim().length <= 20 && room !== "";
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    if (!username.trim() || !room) {
+    const trimmedUsername = username.trim();
+
+    if (!trimmedUsername || !room) {
       setError("Please enter your name and choose a room.");
+      return;
+    }
+
+    if (trimmedUsername.length > 20) {
+      setError("Your name must be 20 characters or less.");
       return;
     }
 
     setError("");
 
-    setStoreUsername(username.trim());
+    setStoreUsername(trimmedUsername);
     setActiveRoom(room);
 
     navigate("/chat");
@@ -75,6 +82,7 @@ function JoinPage() {
                 placeholder="Enter your name"
                 value={username}
                 onChange={(event) => setUsername(event.target.value)}
+                maxLength={20}
               />
             </div>
 

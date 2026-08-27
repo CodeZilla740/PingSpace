@@ -96,6 +96,7 @@
 
 .room-button:hover:not(:disabled) {
   background: #f1f3f5;
+  color: #212529;
 }
 
 .room-button.active-room {
@@ -107,4 +108,52 @@
 .room-button:disabled {
   cursor: not-allowed;
   opacity: 0.6;
+}
+
+.online-users {
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px solid #e9ecef;
+  border-radius: 10px;
+  background: #ffffff;
+  flex-shrink: 0;
+}
+
+.online-users-header {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #495057;
+}
+
+.online-users-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.online-user {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #495057;
+}
+
+.online-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #198754;
+}
+
+.room-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  height: 100%;
+
+  color: #6c757d;
+  font-size: 14px;
 }

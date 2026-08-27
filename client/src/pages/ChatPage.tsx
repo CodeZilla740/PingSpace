@@ -12,6 +12,7 @@ import "./ChatPage.css";
 function ChatPage() {
   const username = useUserStore((state) => state.username);
   const activeRoom = useUserStore((state) => state.activeRoom);
+  const resetUser = useUserStore((state) => state.resetUser);
   const setActiveRoom = useUserStore(
     (state) => state.setActiveRoom
   );
@@ -28,7 +29,11 @@ function ChatPage() {
 
   const [roomUserCount, setRoomUserCount] = useState(0);
 
+  const [onlineUsers, setOnlineUsers] = useState<string[]>([]);
+
   const [typingUser, setTypingUser] = useState<string | null>(null);
+
+  const [isRoomLoading, setIsRoomLoading] = useState(false);
 
   const socketRef = useRef<Socket | null>(null);
 
@@ -64,10 +69,15 @@ function ChatPage() {
       console.log("Chat history received:", history);
 
       setMessages(history);
+      setIsRoomLoading(false);
     });
 
     socket.on("room user count", (count: number) => {
       setRoomUserCount(count);
+    });
+
+    socket.on("online users", (users: string[]) => {
+      setOnlineUsers(users);
     });
 
     socket.on("chat message", (message: Message) => {
@@ -121,28 +131,48 @@ function ChatPage() {
     activeRoomRef.current = activeRoom;
   }, [activeRoom]);
 
-  const handleSendMessage = (message: string) => {
+  const handleSendMessage = (message: string): Promise<string | null> => {
+    return new Promise((resolve) => {
+      const socket = socketRef.current;
+
+      if (!socket || !socket.connected) {
+        console.error("Socket is not connected");
+        resolve("Unable to connect to the chat server.");
+        return;
+      }
+
+      socket.timeout(5000).emit(
+        "chat message",
+        message,
+        (error: Error | null) => {
+          if (error) {
+            console.error(
+              "Error occurred while sending message:",
+              error
+            );
+
+            resolve("Message could not be sent. Please try again.");
+          } else {
+            console.log("Server acknowledged the message");
+
+            resolve(null);
+          }
+        }
+      );
+    });
+  };
+
+  const handleLeaveChat = () => {
     const socket = socketRef.current;
 
-    if (!socket) {
-      console.error("Socket is not connected");
-      return;
+    if (socket?.connected) {
+      socket.emit("stop typing");
+      socket.disconnect();
     }
 
-    socket.timeout(5000).emit(
-      "chat message",
-      message,
-      (error: Error | null) => {
-        if (error) {
-          console.error(
-            "Error occurred while sending message:",
-            error
-          );
-        } else {
-          console.log("Server acknowledged the message");
-        }
-      }
-    );
+    resetUser();
+
+    navigate("/join");
   };
 
   const handleTyping = () => {
@@ -176,10 +206,13 @@ function ChatPage() {
       return;
     }
 
+    setIsRoomLoading(true);
+
     setMessages([]);
     setTypingUser(null);
     setRoomUserCount(0);
     setActiveRoom(room);
+    setOnlineUsers([]);
 
     socket.emit("join room", room);
   };
@@ -199,24 +232,34 @@ function ChatPage() {
             </small>
           </div>
 
-          <div className="text-end">
-            <div className="fw-semibold">
-              {username}
+          <div className="d-flex align-items-center gap-3">
+            <div className="text-end">
+              <div className="fw-semibold">
+                {username}
+              </div>
+
+              <div className="connection-status">
+                <span
+                  className={`status-dot status-${connectionStatus}`}
+                />
+
+                <span>
+                  {connectionStatus === "connected" && "Connected"}
+
+                  {connectionStatus === "connecting" && "Connecting..."}
+
+                  {connectionStatus === "disconnected" && "Disconnected"}
+                </span>
+              </div>
             </div>
 
-            <div className="connection-status">
-              <span
-                className={`status-dot status-${connectionStatus}`}
-              />
-
-              <span>
-                {connectionStatus === "connected" && "Connected"}
-
-                {connectionStatus === "connecting" && "Connecting..."}
-
-                {connectionStatus === "disconnected" && "Disconnected"}
-              </span>
-            </div>
+            <button
+              type="button"
+              className="btn btn-outline-danger btn-sm"
+              onClick={handleLeaveChat}
+            >
+              Leave Chat
+            </button>
           </div>
         </div>
       </header>
@@ -257,9 +300,35 @@ function ChatPage() {
           </p>
         </div>
 
+        <div className="online-users">
+          <div className="online-users-header">
+            Online — {onlineUsers.length}
+          </div>
+
+          <div className="online-users-list">
+            {onlineUsers.map((user) => (
+              <div key={user} className="online-user">
+                <span className="online-dot" />
+
+                <span>
+                  {user}
+                  {user === username && " (You)"}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
         {/* Messages */}
         <div className="chat-messages">
-          <MessageList messages={messages} />
+          {isRoomLoading ? (
+            <div className="room-loading">
+              Loading room...
+            </div>
+          ) : (
+            <MessageList messages={messages} />
+          )}
+
           <div ref={messagesEndRef} />
         </div>
 
@@ -275,7 +344,7 @@ function ChatPage() {
             onSendMessage={handleSendMessage}
             onTyping={handleTyping}
             onStopTyping={handleStopTyping}
-            disabled={connectionStatus !== "connected"}
+            disabled={connectionStatus !== "connected" || isRoomLoading}
           />
         </div>
       </main>

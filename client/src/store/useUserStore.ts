@@ -7,11 +7,15 @@ type UserStore = {
 
   setUsername: (username: string) => void;
   setActiveRoom: (room: Room) => void;
+
+  resetUser: () => void;
 };
 
 export const useUserStore = create<UserStore>((set) => ({
   username: "",
   activeRoom: "",
+
+  resetUser: () => set({ username: "", activeRoom: "" }),
 
   setUsername: (username) => set({ username }),
 

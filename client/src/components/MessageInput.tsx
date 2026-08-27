@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import "./MessageInput.css";
 
 interface MessageInputProps {
-  onSendMessage: (message: string) => void;
+  onSendMessage: (message: string) => Promise<string | null>;
   onTyping: () => void;
   onStopTyping: () => void;
   disabled?: boolean;
@@ -10,6 +10,8 @@ interface MessageInputProps {
 
 function MessageInput({ onSendMessage, onTyping, onStopTyping, disabled = false }: MessageInputProps) {
   const [message, setMessage] = useState("");
+  const [isSending, setIsSending] = useState(false);
+  const [sendError, setSendError] = useState("");
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null
   );
@@ -80,10 +82,30 @@ function MessageInput({ onSendMessage, onTyping, onStopTyping, disabled = false 
     }, 1000);
   };
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
     event.preventDefault();
 
-    sendMessage();
+    const trimmedMessage = message.trim();
+
+    if (!trimmedMessage || isSending) {
+      return;
+    }
+
+    setSendError("");
+    setIsSending(true);
+
+    const error = await onSendMessage(trimmedMessage);
+
+    setIsSending(false);
+
+    if (error) {
+      setSendError(error);
+      return;
+    }
+
+    setMessage("");
   };
 
   const handleKeyDown = (
@@ -97,6 +119,15 @@ function MessageInput({ onSendMessage, onTyping, onStopTyping, disabled = false 
   };
 
   return (
+    <>
+    {sendError && (
+      <div
+        className="alert alert-danger py-2 mb-2"
+        role="alert"
+      >
+        {sendError}
+      </div>
+    )}
     <form onSubmit={handleSubmit} className="message-input-form">
       <div className="message-input-wrapper">
         <textarea
@@ -117,9 +148,9 @@ function MessageInput({ onSendMessage, onTyping, onStopTyping, disabled = false 
         <button
           type="submit"
           className="btn btn-primary message-send-button"
-          disabled={!trimmedMessage || disabled}
+          disabled={disabled || isSending}
         >
-          Send
+          {isSending ? "Sending..." : "Send"}
         </button>
       </div>
 
@@ -129,6 +160,7 @@ function MessageInput({ onSendMessage, onTyping, onStopTyping, disabled = false 
         <span>{message.length}/500</span>
       </div>
     </form>
+    </>
   );
 }
 

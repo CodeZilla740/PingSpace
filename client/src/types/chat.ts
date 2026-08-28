@@ -7,3 +7,8 @@ export interface Message {
   room: Room;
   created_at: string;
 }
+
+export type ConnectionStatus =
+  | "connecting"
+  | "connected"
+  | "disconnected";

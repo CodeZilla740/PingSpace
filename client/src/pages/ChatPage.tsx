@@ -5,8 +5,12 @@ import MessageList from "../components/MessageList";
 import MessageInput from "../components/MessageInput";
 import { createSocket } from "../socket/socket";
 import { useUserStore } from "../store/useUserStore";
-import type { Message, Room } from "../types/chat";
+import type { ConnectionStatus, Message, Room } from "../types/chat";
 import { ROOMS } from "../constants/rooms";
+import ChatHeader from "../components/ChatHeader";
+import RoomSwitcher from "../components/RoomSwitcher";
+import OnlineUsers from "../components/OnlineUsers";
+import RoomInfo from "../components/RoomInfo";
 import "./ChatPage.css";
 
 function ChatPage() {
@@ -21,9 +25,7 @@ function ChatPage() {
 
   const [messages, setMessages] = useState<Message[]>([]);
 
-  const [connectionStatus, setConnectionStatus] = useState<
-    "connecting" | "connected" | "disconnected"
-  >("connecting");
+  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>("connecting");
 
   const [connectionError, setConnectionError] = useState("");
 
@@ -206,13 +208,15 @@ function ChatPage() {
       return;
     }
 
+    activeRoomRef.current = room;
+
     setIsRoomLoading(true);
 
     setMessages([]);
     setTypingUser(null);
     setRoomUserCount(0);
-    setActiveRoom(room);
     setOnlineUsers([]);
+    setActiveRoom(room);
 
     socket.emit("join room", room);
   };
@@ -220,49 +224,11 @@ function ChatPage() {
   return (
     <div className="chat-page">
       {/* Header */}
-      <header className="chat-header">
-        <div className="d-flex align-items-center justify-content-between">
-          <div>
-            <h1 className="h4 fw-bold mb-0">
-              💬 PingSpace
-            </h1>
-
-            <small className="text-muted">
-              Real-time conversations
-            </small>
-          </div>
-
-          <div className="d-flex align-items-center gap-3">
-            <div className="text-end">
-              <div className="fw-semibold">
-                {username}
-              </div>
-
-              <div className="connection-status">
-                <span
-                  className={`status-dot status-${connectionStatus}`}
-                />
-
-                <span>
-                  {connectionStatus === "connected" && "Connected"}
-
-                  {connectionStatus === "connecting" && "Connecting..."}
-
-                  {connectionStatus === "disconnected" && "Disconnected"}
-                </span>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              className="btn btn-outline-danger btn-sm"
-              onClick={handleLeaveChat}
-            >
-              Leave Chat
-            </button>
-          </div>
-        </div>
-      </header>
+      <ChatHeader
+        username={username}
+        connectionStatus={connectionStatus}
+        onLeaveChat={handleLeaveChat}
+      />
 
       {/* Main Chat Area */}
       <main className="chat-main">
@@ -272,52 +238,22 @@ function ChatPage() {
           </div>
         )}
 
-        <div className="room-switcher">
-          {ROOMS.map((room) => (
-            <button
-              key={room}
-              type="button"
-              className={`room-button ${
-                room === activeRoom ? "active-room" : ""
-              }`}
-              onClick={() => handleRoomChange(room)}
-              disabled={connectionStatus !== "connected"}
-            >
-              # {room}
-            </button>
-          ))}
-        </div>
+        <RoomSwitcher
+          rooms={ROOMS}
+          activeRoom={activeRoom || ROOMS[0]}
+          disabled={connectionStatus !== "connected"}
+          onRoomChange={handleRoomChange}
+        />
 
-        <div className="chat-room-info">
-          <h2 className="h4 mb-1">
-            # {activeRoom}
-          </h2>
+        <RoomInfo
+          room={activeRoom}
+          userCount={roomUserCount}
+        />
 
-          <p className="text-muted mb-0">
-            {roomUserCount === 1
-              ? "1 member online"
-              : `${roomUserCount} members online`}
-          </p>
-        </div>
-
-        <div className="online-users">
-          <div className="online-users-header">
-            Online — {onlineUsers.length}
-          </div>
-
-          <div className="online-users-list">
-            {onlineUsers.map((user) => (
-              <div key={user} className="online-user">
-                <span className="online-dot" />
-
-                <span>
-                  {user}
-                  {user === username && " (You)"}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
+        <OnlineUsers
+          users={onlineUsers}
+          currentUsername={username}
+        />
 
         {/* Messages */}
         <div className="chat-messages">
